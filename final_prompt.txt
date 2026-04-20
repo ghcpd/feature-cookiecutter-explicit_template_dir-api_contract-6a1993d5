@@ -1,0 +1,50 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: cookiecutter/cookiecutter
+- Local repo: /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_claude-sonnet-4.6_ta2ediq6/repo  (read & edit files here)
+- Docker container: bugbash-c76c3950  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Template path suddenly becomes absolute after upgrading
+
+I just upgraded cookiecutter to the latest version and my CI pipeline started breaking. I have a setup where I use cookiecutter as a library (calling the Python API) and I pass a relative path to my template repository. After generating, I do some post-processing where I compare the discovered template path with what I expected.
+
+Before the upgrade, the template path that cookiecutter returned was relative — matching the relative path I passed in. Now it seems to always come back as a full absolute path, even though I'm giving it a relative directory. This is messing up my downstream tooling because I do path comparisons and the paths no longer match.
+
+For example, I used to get back something like `my-templates/{{cookiecutter.project_name}}` but now I'm getting `/home/runner/work/my-templates/{{cookiecutter.project_name}}` instead. My scripts that check the template location against expected values are all failing now.
+
+This only started happening after the upgrade. I haven't changed anything in my template structure or my cookiecutter.json. Everything else seems to work fine — the project gets generated correctly, all the variables get substituted — it's just the path that comes back differently.
+
+I'm wondering if maybe there was some change in how Python handles paths across versions? I'm on Python 3.11. Or maybe a dependency update changed something? I noticed pathlib can sometimes behave differently depending on the OS. I'm running this on both Ubuntu in CI and macOS locally, and it breaks on both.
+
+This is blocking our release pipeline because we use the template path for audit logging and the absolute paths are causing our log parser to choke.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-c76c3950 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_claude-sonnet-4.6_ta2ediq6/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-c76c3950 bash -c "cd /repo && python3 -m pytest tests/test_find.py::test_find_template[template with custom jinja strings] tests/test_find.py::test_find_template[template with default jinja strings] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_claude-sonnet-4.6_ta2ediq6/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_claude-sonnet-4.6_ta2ediq6/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-c76c3950 bash -c "cd /repo && python3 -m pytest tests/test_find.py::test_find_template[template with custom jinja strings] tests/test_find.py::test_find_template[template with default jinja strings] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_claude-sonnet-4.6_ta2ediq6/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
