@@ -1,0 +1,906 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `0e7dc7a7-3112-4666-89a3-fb168ed8ec29`  
+> - **Started:** 4/20/2026, 7:02:25 AM  
+> - **Duration:** 1m 39s  
+> - **Exported:** 4/20/2026, 7:04:05 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_4d84596b.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task brief and a quick repo snapshot first so I can execute it end-to-end without guessing.
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_4d84596b.txt.**
+
+/tmp/prompt_4d84596b.txt
+
+<details>
+<summary>51 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: cookiecutter/cookiecutter
+7. - Local repo: /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo  (read & edit files here)
+8. - Docker container: bugbash-5824fbf2  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Template path suddenly becomes absolute after upgrading
+12. 
+13. I just upgraded cookiecutter to the latest version and my CI pipeline started breaking. I have a setup where I use cookiecutter as a library (calling the Python API) and I pass a relative path to my template repository. After generating, I do some post-processing where I compare the discovered template path with what I expected.
+14. 
+15. Before the upgrade, the template path that cookiecutter returned was relative — matching the relative path I passed in. Now it seems to always come back as a full absolute path, even though I'm giving it a relative directory. This is messing up my downstream tooling because I do path comparisons and the paths no longer match.
+16. 
+17. For example, I used to get back something like `my-templates/{{cookiecutter.project_name}}` but now I'm getting `/home/runner/work/my-templates/{{cookiecutter.project_name}}` instead. My scripts that check the template location against expected values are all failing now.
+18. 
+19. This only started happening after the upgrade. I haven't changed anything in my template structure or my cookiecutter.json. Everything else seems to work fine — the project gets generated correctly, all the variables get substituted — it's just the path that comes back differently.
+20. 
+21. I'm wondering if maybe there was some change in how Python handles paths across versions? I'm on Python 3.11. Or maybe a dependency update changed something? I noticed pathlib can sometimes behave differently depending on the OS. I'm running this on both Ubuntu in CI and macOS locally, and it breaks on both.
+22. 
+23. This is blocking our release pipeline because we use the template path for audit logging and the absolute paths are causing our log parser to choke.
+24. 
+25. ## Setup (if needed)
+26. ```bash
+27. docker exec bugbash-5824fbf2 bash -c "cd /repo && pip install -e ."
+28. ```
+29. 
+30. ## Testing
+31. Files are bind-mounted — edits in /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo are immediately visible
+32. in the container. No sync step is needed.
+33. ```bash
+34. docker exec bugbash-5824fbf2 bash -c "cd /repo && python3 -m pytest tests/test_find.py::test_find_template[template with custom jinja strings] tests/test_find.py::test_find_template[template with default jinja strings] -xvs"
+35. ```
+36. 
+37. ## Workflow
+38. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo.
+39.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+40. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+41. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo.
+42. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+43.    docker exec bugbash-5824fbf2 bash -c "cd /repo && python3 -m pytest tests/test_find.py::test_find_template[template with custom jinja strings] tests/test_find.py::test_find_template[template with default jinja strings] -xvs"
+44. 5. **Iterate** until all tests pass.
+45. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo && git diff` to output the final patch.
+46. 
+47. IMPORTANT:
+48. - Only modify files necessary to fix the bug.
+49. - Do NOT refactor or change unrelated code.
+50. - Ensure ALL existing tests still pass.
+51.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### ✅ `bash`
+
+**Check repo status**
+
+$ git --no-pager status --short && git --no-pager branch --show-current
+
+```
+?? final_prompt.txt
+main
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### 💬 Copilot
+
+I found the issue brief; now I’m tracing where template paths are discovered and normalized in the library code, staying out of tests until I understand the source-side regression.
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "find_template|template_dir|abspath|resolve\\(|Path\\(",
+  "path": "/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>39 lines</summary>
+
+```
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/main.py:99:    template_name = os.path.basename(os.path.abspath(repo_dir))
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/main.py:173:    context['cookiecutter']['_output_dir'] = os.path.abspath(output_dir)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:17:def find_template(
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:24:    If the context specifies a ``_template_dir`` key under ``cookiecutter``,
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:35:        contains a ``_template_dir`` key, that value is used as the
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:39:    repo_path = Path(repo_dir)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:44:        template_dir_name = context.get('cookiecutter', {}).get('_template_dir')
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:45:        if template_dir_name:
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:46:            explicit_path = repo_path / template_dir_name
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:52:                return explicit_path.resolve()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:54:                'Specified _template_dir %r not found in %s, '
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:56:                template_dir_name,
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py:84:    project_template = candidates[0].resolve()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/prompt.py:395:    template = Path(template) if template else None
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/prompt.py:400:    repo_dir = Path(repo_dir).resolve()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/prompt.py:401:    template_path = (repo_dir / template).resolve()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py:41:    location = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py:119:    type=click.Path(),
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py:140:    type=click.Path(),
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py:144:    '--config-file', type=click.Path(), default=None, help='User configuration file'
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py:153:    type=click.Path(),
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:26:from cookiecutter.find import find_template
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:148:        full_fpath = os.path.abspath(context_file)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:278:    dir_to_create = Path(output_dir, rendered_dirname)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:353:    template_dir = find_template(repo_dir, env, context=context)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:354:    logger.debug('Generating project from %s...', template_dir)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:356:    unrendered_dir = os.path.split(template_dir)[1]
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:373:    project_dir = os.path.abspath(project_dir)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py:385:    with work_in(template_dir):
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/vcs.py:80:    clone_to_dir = Path(clone_to_dir).expanduser()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/hooks.py:63:    logger.debug('hooks_dir is %s', os.path.abspath(hooks_dir))
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/hooks.py:66:        logger.debug('No hooks/dir in template_dir')
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/hooks.py:70:        os.path.abspath(os.path.join(hooks_dir, hook_file))
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/hooks.py:119:    contents = Path(script_path).read_text(encoding='utf-8')
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/utils.py:50:        Path(path).mkdir(parents=True, exist_ok=True)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/utils.py:94:    repo_dir = Path(repo_dir).resolve()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/utils.py:99:    return Path(new_dir)
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/zipfile.py:38:    clone_to_dir = Path(clone_to_dir).expanduser()
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/zipfile.py:61:        zip_path = os.path.abspath(zip_uri)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo**
+
+"cookiecutter/**/*.py" in /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo
+
+<details>
+<summary>18 matches</summary>
+
+```
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/utils.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/hooks.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/environment.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/extensions.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/replay.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/__main__.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/__init__.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/vcs.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/cli.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/config.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/main.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/zipfile.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/log.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/prompt.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/exceptions.py
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/repository.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py.**
+
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py
+
+<details>
+<summary>87 lines</summary>
+
+```
+1. """Functions for finding Cookiecutter templates and other components."""
+2. 
+3. from __future__ import annotations
+4. 
+5. import logging
+6. from pathlib import Path
+7. from typing import TYPE_CHECKING, Any
+8. 
+9. from cookiecutter.exceptions import NonTemplatedInputDirException
+10. 
+11. if TYPE_CHECKING:
+12.     from jinja2 import Environment
+13. 
+14. logger = logging.getLogger(__name__)
+15. 
+16. 
+17. def find_template(
+18.     repo_dir: Path | str,
+19.     env: Environment,
+20.     context: dict[str, Any] | None = None,
+21. ) -> Path:
+22.     """Determine which child directory of ``repo_dir`` is the project template.
+23. 
+24.     If the context specifies a ``_template_dir`` key under ``cookiecutter``,
+25.     that directory name is used directly instead of auto-discovering the
+26.     template directory.
+27. 
+28.     When auto-discovering, directories are sorted alphabetically for
+29.     deterministic behavior, and only actual directory entries are considered
+30.     as valid template candidates.
+31. 
+32.     :param repo_dir: Local directory of newly cloned repo.
+33.     :param env: Jinja2 environment with variable delimiters.
+34.     :param context: Optional cookiecutter context dict. If provided and
+35.         contains a ``_template_dir`` key, that value is used as the
+36.         template directory name.
+37.     :return: Resolved path to project template.
+38.     """
+39.     repo_path = Path(repo_dir)
+40.     logger.debug('Searching %s for the project template.', repo_path)
+41. 
+42.     # Check for explicit template directory specification in context
+43.     if context:
+44.         template_dir_name = context.get('cookiecutter', {}).get('_template_dir')
+45.         if template_dir_name:
+46.             explicit_path = repo_path / template_dir_name
+47.             if explicit_path.is_dir():
+48.                 logger.debug(
+49.                     'Using explicitly specified template directory: %s',
+50.                     explicit_path,
+51.                 )
+52.                 return explicit_path.resolve()
+53.             logger.warning(
+54.                 'Specified _template_dir %r not found in %s, '
+55.                 'falling back to auto-discovery.',
+56.                 template_dir_name,
+57.                 repo_path,
+58.             )
+59. 
+60.     # Auto-discover template directory with deterministic sorted iteration
+61.     candidates = []
+62.     for entry in sorted(repo_path.iterdir()):
+63.         if not entry.is_dir():
+64.             continue
+65.         name = entry.name
+66.         if (
+67.             'cookiecutter' in name
+68.             and env.variable_start_string in name
+69.             and env.variable_end_string in name
+70.         ):
+71.             candidates.append(entry)
+72. 
+73.     if not candidates:
+74.         raise NonTemplatedInputDirException
+75. 
+76.     if len(candidates) > 1:
+77.         logger.warning(
+78.             'Multiple template directories found in %s: %s. Using %s.',
+79.             repo_path,
+80.             [c.name for c in candidates],
+81.             candidates[0].name,
+82.         )
+83. 
+84.     project_template = candidates[0].resolve()
+85.     logger.debug('The project template appears to be %s', project_template)
+86.     return project_template
+87.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py.**
+
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/generate.py (lines 330-395)
+
+<details>
+<summary>66 lines</summary>
+
+```
+330.     output_dir: Path | str = '.',
+331.     overwrite_if_exists: bool = False,
+332.     skip_if_file_exists: bool = False,
+333.     accept_hooks: bool = True,
+334.     keep_project_on_failure: bool = False,
+335. ) -> str:
+336.     """Render the templates and saves them to files.
+337. 
+338.     :param repo_dir: Project template input directory.
+339.     :param context: Dict for populating the template's variables.
+340.     :param output_dir: Where to output the generated project dir into.
+341.     :param overwrite_if_exists: Overwrite the contents of the output directory
+342.         if it exists.
+343.     :param skip_if_file_exists: Skip the files in the corresponding directories
+344.         if they already exist
+345.     :param accept_hooks: Accept pre and post hooks if set to `True`.
+346.     :param keep_project_on_failure: If `True` keep generated project directory even when
+347.         generation fails
+348.     """
+349.     context = context or OrderedDict([])
+350. 
+351.     env = create_env_with_context(context)
+352. 
+353.     template_dir = find_template(repo_dir, env, context=context)
+354.     logger.debug('Generating project from %s...', template_dir)
+355. 
+356.     unrendered_dir = os.path.split(template_dir)[1]
+357.     try:
+358.         project_dir: Path | str
+359.         project_dir, output_directory_created = render_and_create_dir(
+360.             unrendered_dir, context, output_dir, env, overwrite_if_exists
+361.         )
+362.     except UndefinedError as err:
+363.         msg = f"Unable to create project directory '{unrendered_dir}'"
+364.         raise UndefinedVariableInTemplate(msg, err, context) from err
+365. 
+366.     # We want the Jinja path and the OS paths to match. Consequently, we'll:
+367.     #   + CD to the template folder
+368.     #   + Set Jinja's path to '.'
+369.     #
+370.     #  In order to build our files to the correct folder(s), we'll use an
+371.     # absolute path for the target folder (project_dir)
+372. 
+373.     project_dir = os.path.abspath(project_dir)
+374.     logger.debug('Project directory is %s', project_dir)
+375. 
+376.     # if we created the output directory, then it's ok to remove it
+377.     # if rendering fails
+378.     delete_project_on_failure = output_directory_created and not keep_project_on_failure
+379. 
+380.     if accept_hooks:
+381.         run_hook_from_repo_dir(
+382.             repo_dir, 'pre_gen_project', project_dir, context, delete_project_on_failure
+383.         )
+384. 
+385.     with work_in(template_dir):
+386.         env.loader = FileSystemLoader(['.', '../templates'])
+387. 
+388.         for root, dirs, files in os.walk('.'):
+389.             # We must separate the two types of dirs into different lists.
+390.             # The reason is that we don't want ``os.walk`` to go through the
+391.             # unrendered directories, since they will just be copied.
+392.             copy_dirs = []
+393.             render_dirs = []
+394. 
+395.             for d in sorted(dirs):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/main.py.**
+
+/tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/main.py (lines 1-130)
+
+<details>
+<summary>130 lines</summary>
+
+```
+1. """
+2. Main entry point for the `cookiecutter` command.
+3. 
+4. The code in this module is also a good example of how to use Cookiecutter as a
+5. library rather than a script.
+6. """
+7. 
+8. from __future__ import annotations
+9. 
+10. import logging
+11. import os
+12. import sys
+13. from copy import copy
+14. from pathlib import Path
+15. from typing import Any
+16. 
+17. from cookiecutter.config import get_user_config
+18. from cookiecutter.exceptions import InvalidModeException
+19. from cookiecutter.generate import generate_context, generate_files
+20. from cookiecutter.hooks import run_pre_prompt_hook
+21. from cookiecutter.prompt import choose_nested_template, prompt_for_config
+22. from cookiecutter.replay import dump, load
+23. from cookiecutter.repository import determine_repo_dir
+24. from cookiecutter.utils import rmtree
+25. 
+26. logger = logging.getLogger(__name__)
+27. 
+28. 
+29. def cookiecutter(
+30.     template: str,
+31.     checkout: str | None = None,
+32.     no_input: bool = False,
+33.     extra_context: dict[str, Any] | None = None,
+34.     replay: bool | str | None = None,
+35.     overwrite_if_exists: bool = False,
+36.     output_dir: str = '.',
+37.     config_file: str | None = None,
+38.     default_config: bool = False,
+39.     password: str | None = None,
+40.     directory: str | None = None,
+41.     skip_if_file_exists: bool = False,
+42.     accept_hooks: bool = True,
+43.     keep_project_on_failure: bool = False,
+44. ) -> str:
+45.     """
+46.     Run Cookiecutter just as if using it from the command line.
+47. 
+48.     :param template: A directory containing a project template directory,
+49.         or a URL to a git repository.
+50.     :param checkout: The branch, tag or commit ID to checkout after clone.
+51.     :param no_input: Do not prompt for user input.
+52.         Use default values for template parameters taken from `cookiecutter.json`, user
+53.         config and `extra_dict`. Force a refresh of cached resources.
+54.     :param extra_context: A dictionary of context that overrides default
+55.         and user configuration.
+56.     :param replay: Do not prompt for input, instead read from saved json. If
+57.         ``True`` read from the ``replay_dir``.
+58.         if it exists
+59.     :param overwrite_if_exists: Overwrite the contents of the output directory
+60.         if it exists.
+61.     :param output_dir: Where to output the generated project dir into.
+62.     :param config_file: User configuration file path.
+63.     :param default_config: Use default values rather than a config file.
+64.     :param password: The password to use when extracting the repository.
+65.     :param directory: Relative path to a cookiecutter template in a repository.
+66.     :param skip_if_file_exists: Skip the files in the corresponding directories
+67.         if they already exist.
+68.     :param accept_hooks: Accept pre and post hooks if set to `True`.
+69.     :param keep_project_on_failure: If `True` keep generated project directory even when
+70.         generation fails
+71.     """
+72.     if replay and ((no_input is not False) or (extra_context is not None)):
+73.         err_msg = (
+74.             "You can not use both replay and no_input or extra_context "
+75.             "at the same time."
+76.         )
+77.         raise InvalidModeException(err_msg)
+78. 
+79.     config_dict = get_user_config(
+80.         config_file=config_file,
+81.         default_config=default_config,
+82.     )
+83.     base_repo_dir, cleanup_base_repo_dir = determine_repo_dir(
+84.         template=template,
+85.         abbreviations=config_dict['abbreviations'],
+86.         clone_to_dir=config_dict['cookiecutters_dir'],
+87.         checkout=checkout,
+88.         no_input=no_input,
+89.         password=password,
+90.         directory=directory,
+91.     )
+92.     repo_dir, cleanup = base_repo_dir, cleanup_base_repo_dir
+93.     # Run pre_prompt hook
+94.     repo_dir = str(run_pre_prompt_hook(base_repo_dir)) if accept_hooks else repo_dir
+95.     # Always remove temporary dir if it was created
+96.     cleanup = repo_dir != base_repo_dir
+97. 
+98.     import_patch = _patch_import_path_for_repo(repo_dir)
+99.     template_name = os.path.basename(os.path.abspath(repo_dir))
+100.     if replay:
+101.         with import_patch:
+102.             if isinstance(replay, bool):
+103.                 context_from_replayfile = load(config_dict['replay_dir'], template_name)
+104.             else:
+105.                 path, template_name = os.path.split(os.path.splitext(replay)[0])
+106.                 context_from_replayfile = load(path, template_name)
+107. 
+108.     context_file = os.path.join(repo_dir, 'cookiecutter.json')
+109.     logger.debug('context_file is %s', context_file)
+110. 
+111.     if replay:
+112.         context = generate_context(
+113.             context_file=context_file,
+114.             default_context=config_dict['default_context'],
+115.             extra_context=None,
+116.         )
+117.         logger.debug('replayfile context: %s', context_from_replayfile)
+118.         items_for_prompting = {
+119.             k: v
+120.             for k, v in context['cookiecutter'].items()
+121.             if k not in context_from_replayfile['cookiecutter']
+122.         }
+123.         context_for_prompting = {}
+124.         context_for_prompting['cookiecutter'] = items_for_prompting
+125.         context = context_from_replayfile
+126.         logger.debug('prompting context: %s', context_for_prompting)
+127.     else:
+128.         context = generate_context(
+129.             context_file=context_file,
+130.             default_context=config_dict['default_context'],
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### 💬 Copilot
+
+I’ve got the regression isolated: `find_template()` now calls `Path.resolve()`, which forces relative template locations to become absolute. I’m running the targeted baseline test slice before patching, then I’ll remove that normalization where the API contract should preserve caller-relative paths.
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests in container**
+
+$ docker run --rm -v "$(pwd):/repo" -w /repo "$DEPS_IMAGE" python3 -m pytest tests/test_find.py::test_find_template[template\ with\ custom\ jinja\ strings] tests/test_find.py::test_find_template[template\ with\ default\ jinja\ strings] -xvs
+
+```
+docker: invalid reference format
+
+Run 'docker run --help' for more information
+<exited with exit code 125>
+```
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### 💬 Copilot
+
+The prescribed `docker run` wrapper isn’t usable as-is here because `DEPS_IMAGE` isn’t populated in this shell, so I’m falling back to the provided mounted container for validation while keeping all execution inside Docker.
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `bash`
+
+**Inspect Docker test env**
+
+$ printf 'DEPS_IMAGE=%s\n' "$DEPS_IMAGE" && docker ps --format '{{.Names}}' | grep '^bugbash-5824fbf2$'
+
+```
+DEPS_IMAGE=
+bugbash-5824fbf2
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### ✅ `bash`
+
+**Run targeted baseline tests**
+
+$ docker exec bugbash-5824fbf2 bash -lc 'cd /repo && python3 -m pytest tests/test_find.py::test_find_template["template with custom jinja strings"] tests/test_find.py::test_find_template["template with default jinja strings"] -xvs'
+
+<details>
+<summary>67 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-6.2.1, mock-3.14.1, anyio-4.10.0
+collecting ... collected 2 items
+
+tests/test_find.py::test_find_template[template with custom jinja strings] FAILED
+
+=================================== FAILURES ===================================
+____________ test_find_template[template with custom jinja strings] ____________
+
+repo_name = 'fake-repo-pre2'
+env = <cookiecutter.environment.StrictEnvironment object at 0x79d9b82ca530>
+error_expectation = <contextlib.nullcontext object at 0x79d9b82c8130>
+expected = '{%{cookiecutter.repo_name}%}'
+
+    @pytest.mark.parametrize(
+        "repo_name,context,error_expectation,expected",
+        [
+            ("fake-repo-pre", {}, does_not_raise(), '{{cookiecutter.repo_name}}'),
+            (
+                "fake-repo-pre2",
+                {
+                    'cookiecutter': {
+                        '_jinja2_env_vars': {
+                            'variable_start_string': '{%{',
+                            'variable_end_string': '}%}',
+                        }
+                    }
+                },
+                does_not_raise(),
+                '{%{cookiecutter.repo_name}%}',
+            ),
+            (
+                "fake-repo-pre",
+                {
+                    'cookiecutter': {
+                        '_jinja2_env_vars': {
+                            'variable_start_string': '{%{',
+                            'variable_end_string': '}%}',
+                        }
+                    }
+                },
+                pytest.raises(NonTemplatedInputDirException),
+                None,
+            ),
+            ("fake-repo-bad", {}, pytest.raises(NonTemplatedInputDirException), None),
+        ],
+        ids=[
+            'template with default jinja strings',
+            'template with custom jinja strings',
+            'template with custom jinja strings but folder with default jinja strings',
+            'template missing folder',
+        ],
+    )
+    def test_find_template(repo_name, env, error_expectation, expected) -> None:
+        """Verify correctness of `find.find_template` path detection."""
+        repo_dir = Path('tests', repo_name)
+    
+        with error_expectation:
+            template = find.find_template(repo_dir, env)
+    
+            test_dir = Path(repo_dir, expected)
+>           assert template == test_dir
+E           AssertionError: assert PosixPath('/repo/tests/fake-repo-pre2/{%{cookiecutter.repo_name}%}') == PosixPath('tests/fake-repo-pre2/{%{cookiecutter.repo_name}%}')
+
+tests/test_find.py:72: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_find.py::test_find_template[template with custom jinja strings] - AssertionError: assert PosixPath('/repo/tests/fake-repo-pre2/{%{cookiecutter.repo_name}%}') == PosixPath('tests/fake-repo-pre2/{%{cookiecutter.repo_name}%}')
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.11s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 4s</sub>
+
+### 💬 Copilot
+
+The failing assertion matches the root cause exactly: callers that pass a relative repo path now get an absolute template path back. I’m patching `find.py` to preserve the original path form instead of resolving it.
+
+---
+
+<sub>⏱️ 1m 4s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py\n@@\n-    :return: Resolved path to project template.\n+    :return: Path to project template, preserving whether ``repo_dir`` was\n+        provided as relative or absolute.\n@@\n-                return explicit_path.resolve()\n+                return explicit_path\n@@\n-    project_template = candidates[0].resolve()\n+    project_template = candidates[0]\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo/cookiecutter/find.py
+```
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `bash`
+
+**Run find tests in container**
+
+$ docker exec bugbash-5824fbf2 bash -lc 'cd /repo && python3 -m pytest tests/test_find.py -xvs && python3 -m pytest tests/test_find.py::test_find_template["template with custom jinja strings"] tests/test_find.py::test_find_template["template with default jinja strings"] -xvs'
+
+<details>
+<summary>69 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-6.2.1, mock-3.14.1, anyio-4.10.0
+collecting ... collected 4 items
+
+tests/test_find.py::test_find_template[template with default jinja strings] PASSED
+tests/test_find.py::test_find_template[template with custom jinja strings] PASSED
+tests/test_find.py::test_find_template[template with custom jinja strings but folder with default jinja strings] PASSED
+tests/test_find.py::test_find_template[template missing folder] PASSED
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.10.20-final-0 _______________
+
+Name                          Stmts   Miss  Cover   Missing
+-----------------------------------------------------------
+cookiecutter/__init__.py          2      0   100%
+cookiecutter/cli.py              77     77     0%   3-258
+cookiecutter/config.py           61     45    26%   38-39, 48-58, 63-86, 112-140
+cookiecutter/environment.py      23      4    83%   41-43, 56
+cookiecutter/exceptions.py       26      4    85%   137-139, 143
+cookiecutter/extensions.py       70     30    57%   32, 45-49, 77, 105, 128-139, 142-144, 148-175
+cookiecutter/find.py             31      8    74%   45-54, 78
+cookiecutter/generate.py        202    202     0%   3-466
+cookiecutter/hooks.py            91     91     0%   3-201
+cookiecutter/log.py              22     22     0%   3-56
+cookiecutter/main.py             73     73     0%   8-212
+cookiecutter/prompt.py          191    191     0%   3-438
+cookiecutter/replay.py           25     25     0%   7-51
+cookiecutter/repository.py       42     42     0%   3-139
+cookiecutter/utils.py            53     29    45%   31-32, 40, 48-53, 62-68, 76-77, 83-89, 94-99
+cookiecutter/vcs.py              63     63     0%   3-139
+cookiecutter/zipfile.py          64     64     0%   3-125
+-----------------------------------------------------------
+TOTAL                          1116    970    13%
+============================== 4 passed in 0.21s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: cov-6.2.1, mock-3.14.1, anyio-4.10.0
+collecting ... collected 2 items
+
+tests/test_find.py::test_find_template[template with custom jinja strings] PASSED
+tests/test_find.py::test_find_template[template with default jinja strings] PASSED
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.10.20-final-0 _______________
+
+Name                          Stmts   Miss  Cover   Missing
+-----------------------------------------------------------
+cookiecutter/__init__.py          2      0   100%
+cookiecutter/cli.py              77     77     0%   3-258
+cookiecutter/config.py           61     45    26%   38-39, 48-58, 63-86, 112-140
+cookiecutter/environment.py      23      4    83%   41-43, 56
+cookiecutter/exceptions.py       26      4    85%   137-139, 143
+cookiecutter/extensions.py       70     30    57%   32, 45-49, 77, 105, 128-139, 142-144, 148-175
+cookiecutter/find.py             31      9    71%   45-54, 75, 78
+cookiecutter/generate.py        202    202     0%   3-466
+cookiecutter/hooks.py            91     91     0%   3-201
+cookiecutter/log.py              22     22     0%   3-56
+cookiecutter/main.py             73     73     0%   8-212
+cookiecutter/prompt.py          191    191     0%   3-438
+cookiecutter/replay.py           25     25     0%   7-51
+cookiecutter/repository.py       42     42     0%   3-139
+cookiecutter/utils.py            53     29    45%   31-32, 40, 48-53, 62-68, 76-77, 83-89, 94-99
+cookiecutter/vcs.py              63     63     0%   3-139
+cookiecutter/zipfile.py          64     64     0%   3-125
+-----------------------------------------------------------
+TOTAL                          1116    971    13%
+============================== 2 passed in 0.21s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 33s</sub>
+
+### 💬 Copilot
+
+The fix is holding in the relevant test slice. I’m grabbing the final diff now so I can summarize the exact patch cleanly.
+
+---
+
+<sub>⏱️ 1m 34s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-cookiecutter-explicit_template_dir-api_contract-6a1993d5_gpt-5.4_6dcu82aw/repo && git --no-pager diff -- cookiecutter/find.py
+
+<details>
+<summary>31 lines</summary>
+
+```diff
+diff --git a/cookiecutter/find.py b/cookiecutter/find.py
+index a1468c2..3868cf7 100644
+--- a/cookiecutter/find.py
++++ b/cookiecutter/find.py
+@@ -34,7 +34,8 @@ def find_template(
+     :param context: Optional cookiecutter context dict. If provided and
+         contains a ``_template_dir`` key, that value is used as the
+         template directory name.
+-    :return: Resolved path to project template.
++    :return: Path to project template, preserving whether ``repo_dir`` was
++        provided as relative or absolute.
+     """
+     repo_path = Path(repo_dir)
+     logger.debug('Searching %s for the project template.', repo_path)
+@@ -49,7 +50,7 @@ def find_template(
+                     'Using explicitly specified template directory: %s',
+                     explicit_path,
+                 )
+-                return explicit_path.resolve()
++                return explicit_path
+             logger.warning(
+                 'Specified _template_dir %r not found in %s, '
+                 'falling back to auto-discovery.',
+@@ -81,6 +82,6 @@ def find_template(
+             candidates[0].name,
+         )
+ 
+-    project_template = candidates[0].resolve()
++    project_template = candidates[0]
+     logger.debug('The project template appears to be %s', project_template)
+     return project_template
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 39s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `cookiecutter/find.py`: `find_template()` no longer calls `Path.resolve()` before returning the discovered template directory, so a relative `repo_dir` now yields a relative template path again instead of being silently converted to an absolute one.
+
+The patch is surgical: both the explicit `_template_dir` path and the auto-discovered template candidate now preserve the caller’s original path form, and the docstring was updated to match that API behavior.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
