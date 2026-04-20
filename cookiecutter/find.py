@@ -34,7 +34,7 @@ def find_template(
     :param context: Optional cookiecutter context dict. If provided and
         contains a ``_template_dir`` key, that value is used as the
         template directory name.
-    :return: Resolved path to project template.
+    :return: Path to project template.
     """
     repo_path = Path(repo_dir)
     logger.debug('Searching %s for the project template.', repo_path)
@@ -49,7 +49,7 @@ def find_template(
                     'Using explicitly specified template directory: %s',
                     explicit_path,
                 )
-                return explicit_path.resolve()
+                return explicit_path
             logger.warning(
                 'Specified _template_dir %r not found in %s, '
                 'falling back to auto-discovery.',
@@ -81,6 +81,6 @@ def find_template(
             candidates[0].name,
         )
 
-    project_template = candidates[0].resolve()
+    project_template = candidates[0]
     logger.debug('The project template appears to be %s', project_template)
     return project_template
